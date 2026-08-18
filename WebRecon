@@ -1,0 +1,1506 @@
+# CTF Fingerprinting Cheat Sheet
+
+Use this during authorized CTF games. The goal is to understand **what each command does**, not just copy it.
+
+---
+
+# 1. Nmap
+
+## Basic Scan
+
+```bash
+nmap <IP>
+```
+
+Example:
+
+```bash
+nmap 192.168.56.105
+```
+
+### Meaning
+
+```text
+nmap
+└── Scan the target using Nmap's default port scan
+```
+
+Use this when you want a quick look at common TCP ports.
+
+---
+
+## Scan Specific Ports
+
+```bash
+nmap -p 22,80,443 <IP>
+```
+
+### Meaning
+
+```text
+-p
+└── Port selection
+```
+
+This tells Nmap:
+
+> Only scan the ports I specify.
+
+Examples:
+
+```bash
+nmap -p 80 <IP>
+```
+
+Scan only port `80`.
+
+```bash
+nmap -p 22,80,443 <IP>
+```
+
+Scan ports:
+
+```text
+22
+80
+443
+```
+
+---
+
+## Scan a Port Range
+
+```bash
+nmap -p 1-1000 <IP>
+```
+
+### Meaning
+
+Scan every port from:
+
+```text
+1
+through
+1000
+```
+
+---
+
+## Scan All TCP Ports
+
+```bash
+nmap -p- <IP>
+```
+
+### Meaning
+
+```text
+-p-
+└── Scan ports 1–65535
+```
+
+Very useful in CTFs because hidden services may be running on unusual ports.
+
+Example:
+
+```bash
+nmap -p- 192.168.56.105
+```
+
+---
+
+# 2. Service and Version Detection
+
+```bash
+nmap -sV <IP>
+```
+
+### Meaning
+
+```text
+-sV
+└── Service Version Detection
+```
+
+Think:
+
+> What software is actually running on the open port?
+
+Without:
+
+```bash
+nmap <IP>
+```
+
+You might see:
+
+```text
+22/tcp open ssh
+80/tcp open http
+```
+
+With:
+
+```bash
+nmap -sV <IP>
+```
+
+You might see:
+
+```text
+22/tcp open ssh  OpenSSH 9.2
+80/tcp open http Apache httpd 2.4.62
+```
+
+Now you know:
+
+```text
+Service
+Product
+Version
+```
+
+---
+
+# 3. Default Nmap Scripts
+
+```bash
+nmap -sC <IP>
+```
+
+### Meaning
+
+```text
+-sC
+└── Run Nmap's default NSE scripts
+```
+
+Think:
+
+> Gather additional information automatically.
+
+It may discover information such as:
+
+```text
+HTTP title
+SSH keys
+SSL information
+FTP information
+SMB information
+Web headers
+```
+
+A common CTF command:
+
+```bash
+nmap -sC -sV <IP>
+```
+
+Meaning:
+
+```text
+-sC = run useful default scripts
+-sV = detect service/version
+```
+
+---
+
+# 4. CTF Full-Port Fingerprint
+
+```bash
+nmap -p- -sC -sV <IP>
+```
+
+Read it like English:
+
+```text
+nmap
+│
+├── -p-
+│   └── Scan all 65535 TCP ports
+│
+├── -sC
+│   └── Run default scripts
+│
+├── -sV
+│   └── Detect service and version
+│
+└── <IP>
+    └── Target
+```
+
+Meaning:
+
+> Find every open TCP port, then identify what is running on them and collect useful information.
+
+---
+
+# 5. OS Detection
+
+```bash
+sudo nmap -O <IP>
+```
+
+### Meaning
+
+```text
+-O
+└── Operating System detection
+```
+
+Possible output:
+
+```text
+Linux
+Windows
+FreeBSD
+Router
+Embedded device
+```
+
+Example:
+
+```bash
+sudo nmap -O 192.168.56.105
+```
+
+---
+
+# 6. Aggressive Detection
+
+```bash
+sudo nmap -A <IP>
+```
+
+### Meaning
+
+```text
+-A
+└── Aggressive detection
+```
+
+This enables several fingerprinting features including:
+
+```text
+OS detection
+Version detection
+Script scanning
+Traceroute
+```
+
+Think:
+
+> Give me a deeper overall fingerprint.
+
+---
+
+# 7. SYN Scan
+
+```bash
+sudo nmap -sS <IP>
+```
+
+### Meaning
+
+```text
+-sS
+└── TCP SYN scan
+```
+
+Nmap sends SYN packets to determine whether ports are open.
+
+Think:
+
+> Perform a TCP port discovery scan using SYN packets.
+
+This is one of Nmap's standard scanning methods when privileges permit it.
+
+---
+
+# 8. TCP Connect Scan
+
+```bash
+nmap -sT <IP>
+```
+
+### Meaning
+
+```text
+-sT
+└── TCP Connect scan
+```
+
+Nmap completes the normal TCP connection.
+
+Useful when:
+
+```text
+You don't have root privileges
+SYN scanning is unavailable
+```
+
+---
+
+# 9. UDP Scan
+
+```bash
+sudo nmap -sU <IP>
+```
+
+### Meaning
+
+```text
+-sU
+└── UDP scan
+```
+
+Used to look for UDP services such as:
+
+```text
+53   DNS
+67   DHCP
+123  NTP
+161  SNMP
+```
+
+Example:
+
+```bash
+sudo nmap -sU -p 53,161 <IP>
+```
+
+---
+
+# 10. Target Specific Nmap Scripts
+
+## HTTP Title
+
+```bash
+nmap --script http-title -p80 <IP>
+```
+
+Meaning:
+
+```text
+--script http-title
+└── Run the HTTP title NSE script
+
+-p80
+└── Check port 80
+```
+
+This may reveal:
+
+```text
+Login Page
+Admin Portal
+Development Server
+Apache Default Page
+```
+
+---
+
+## HTTP Headers
+
+```bash
+nmap --script http-headers -p80 <IP>
+```
+
+May reveal:
+
+```text
+Server software
+Framework clues
+Cookies
+Security headers
+Technologies
+```
+
+---
+
+## FTP Information
+
+```bash
+nmap --script ftp-anon,ftp-syst -p21 <IP>
+```
+
+Meaning:
+
+```text
+ftp-anon
+└── Check anonymous FTP access
+
+ftp-syst
+└── Ask FTP server for system information
+```
+
+---
+
+## SMB Fingerprinting
+
+```bash
+nmap --script smb-os-discovery -p445 <IP>
+```
+
+Useful for learning:
+
+```text
+Computer name
+Domain
+Windows version
+Workgroup
+Operating system clues
+```
+
+---
+
+# 11. RustScan
+
+RustScan is mainly for quickly finding open ports.
+
+## Basic
+
+```bash
+rustscan -a <IP>
+```
+
+### Meaning
+
+```text
+rustscan
+└── Start RustScan
+
+-a
+└── Address / target
+```
+
+Example:
+
+```bash
+rustscan -a 192.168.56.105
+```
+
+Think:
+
+> Quickly tell me which ports are open.
+
+---
+
+# 12. RustScan + Nmap
+
+```bash
+rustscan -a <IP> -- -sV
+```
+
+### Meaning
+
+```text
+rustscan -a <IP>
+└── Find the ports
+
+--
+└── Everything after this is passed to Nmap
+
+-sV
+└── Ask Nmap to fingerprint service versions
+```
+
+Better CTF example:
+
+```bash
+rustscan -a <IP> -- -sC -sV
+```
+
+Workflow:
+
+```text
+RustScan
+    ↓
+Find ports
+    ↓
+Nmap
+    ↓
+Fingerprint services
+```
+
+---
+
+# 13. Masscan
+
+Masscan is designed for extremely fast port discovery.
+
+For CTF environments, keep the scanning rate reasonable.
+
+## Specific Ports
+
+```bash
+sudo masscan <IP> -p22,80,443 --rate 1000
+```
+
+### Meaning
+
+```text
+-p
+└── Ports to scan
+
+--rate 1000
+└── Send approximately 1000 packets per second
+```
+
+---
+
+## All Ports
+
+```bash
+sudo masscan <IP> -p1-65535 --rate 1000
+```
+
+Meaning:
+
+```text
+-p1-65535
+└── Scan all TCP ports
+```
+
+Masscan is mainly for:
+
+```text
+WHERE are the open ports?
+```
+
+Nmap is better for:
+
+```text
+WHAT is running there?
+```
+
+---
+
+# 14. Masscan → Nmap Workflow
+
+Suppose Masscan finds:
+
+```text
+22
+80
+8080
+31337
+```
+
+Then run:
+
+```bash
+nmap -sC -sV -p22,80,8080,31337 <IP>
+```
+
+Meaning:
+
+> I already found the ports. Now fingerprint them properly.
+
+---
+
+# 15. Whois
+
+```bash
+whois <DOMAIN>
+```
+
+Example:
+
+```bash
+whois example.com
+```
+
+### Purpose
+
+Look for:
+
+```text
+Registrar
+Creation date
+Expiration date
+Nameservers
+Organization
+Registrant information
+Contact information
+```
+
+CTF clues may include:
+
+```text
+Email addresses
+Organization names
+Domain dates
+Nameserver names
+Related infrastructure
+```
+
+---
+
+# 16. Dig
+
+Dig investigates DNS records.
+
+## Basic
+
+```bash
+dig example.com
+```
+
+---
+
+## IPv4 Address
+
+```bash
+dig example.com A
+```
+
+Meaning:
+
+```text
+A
+└── IPv4 address record
+```
+
+---
+
+## IPv6 Address
+
+```bash
+dig example.com AAAA
+```
+
+Meaning:
+
+```text
+AAAA
+└── IPv6 address record
+```
+
+---
+
+## Mail Servers
+
+```bash
+dig example.com MX
+```
+
+Meaning:
+
+```text
+MX
+└── Mail Exchange records
+```
+
+---
+
+## Nameservers
+
+```bash
+dig example.com NS
+```
+
+Meaning:
+
+```text
+NS
+└── Nameserver records
+```
+
+---
+
+## TXT Records
+
+```bash
+dig example.com TXT
+```
+
+Meaning:
+
+```text
+TXT
+└── Text-based DNS records
+```
+
+These are particularly interesting in CTFs.
+
+Look for things like:
+
+```text
+Verification strings
+Internal information
+Challenge clues
+Service configuration
+```
+
+---
+
+## Short Output
+
+```bash
+dig +short example.com
+```
+
+Meaning:
+
+```text
++short
+└── Show only the important result
+```
+
+Instead of a large DNS response.
+
+---
+
+# 17. nslookup
+
+Basic:
+
+```bash
+nslookup example.com
+```
+
+Specific DNS record:
+
+```bash
+nslookup -type=MX example.com
+```
+
+Meaning:
+
+```text
+-type=MX
+└── Ask specifically for mail server records
+```
+
+TXT:
+
+```bash
+nslookup -type=TXT example.com
+```
+
+Nameserver:
+
+```bash
+nslookup -type=NS example.com
+```
+
+---
+
+# 18. Subfinder
+
+Used for discovering subdomains.
+
+```bash
+subfinder -d example.com
+```
+
+### Meaning
+
+```text
+-d
+└── Domain
+```
+
+Cleaner output:
+
+```bash
+subfinder -d example.com -silent
+```
+
+Meaning:
+
+```text
+-silent
+└── Hide extra output and show mainly discovered subdomains
+```
+
+Save output:
+
+```bash
+subfinder -d example.com -silent -o subs.txt
+```
+
+Meaning:
+
+```text
+-o
+└── Output file
+```
+
+Look for:
+
+```text
+admin.example.com
+dev.example.com
+test.example.com
+api.example.com
+staging.example.com
+backup.example.com
+internal.example.com
+```
+
+---
+
+# 19. Amass
+
+Basic subdomain enumeration:
+
+```bash
+amass enum -d example.com
+```
+
+Meaning:
+
+```text
+enum
+└── Enumeration mode
+
+-d
+└── Target domain
+```
+
+Save results:
+
+```bash
+amass enum -d example.com -o amass.txt
+```
+
+Amass is useful for deeper infrastructure mapping such as:
+
+```text
+Subdomains
+DNS records
+IP addresses
+Networks
+Relationships
+```
+
+---
+
+# 20. theHarvester
+
+```bash
+theHarvester -d example.com -b all
+```
+
+### Meaning
+
+```text
+-d
+└── Domain
+
+-b
+└── Data source
+
+all
+└── Use supported available sources
+```
+
+Look for:
+
+```text
+Emails
+Usernames
+Hostnames
+Subdomains
+IPs
+Employee names
+```
+
+Possible CTF clue:
+
+```text
+john.smith@example.com
+```
+
+This may suggest usernames such as:
+
+```text
+john.smith
+johnsmith
+jsmith
+```
+
+---
+
+# 21. Sherlock
+
+Search a username across websites.
+
+```bash
+sherlock <USERNAME>
+```
+
+Example:
+
+```bash
+sherlock johndoe
+```
+
+Look for accounts on:
+
+```text
+GitHub
+Reddit
+Forums
+Social platforms
+Developer websites
+```
+
+The important part isn't only finding the account.
+
+Look for:
+
+```text
+Other usernames
+Repository names
+Bio information
+Project names
+Dates
+Public posts
+Repeated aliases
+```
+
+---
+
+# 22. ExifTool
+
+Basic:
+
+```bash
+exiftool image.jpg
+```
+
+This reads metadata stored inside the file.
+
+Look for:
+
+```text
+Author
+Creator
+Software
+Camera
+GPS
+Comments
+Dates
+Description
+Title
+Username
+```
+
+---
+
+## Deep Metadata View
+
+```bash
+exiftool -a -u -g1 image.jpg
+```
+
+### Meaning
+
+```text
+-a
+└── Show duplicate tags
+
+-u
+└── Show unknown tags
+
+-g1
+└── Group metadata by category
+```
+
+Think:
+
+> Show me as much metadata as possible.
+
+---
+
+# 23. ExifTool Thumbnail Extraction
+
+```bash
+exiftool -b -ThumbnailImage image.jpg > thumbnail.jpg
+```
+
+### Meaning
+
+```text
+-b
+└── Output binary/raw data
+
+-ThumbnailImage
+└── Extract the thumbnail field
+
+>
+└── Save output into another file
+```
+
+So:
+
+```bash
+exiftool -b -ThumbnailImage image.jpg > thumbnail.jpg
+```
+
+means:
+
+> Extract the embedded thumbnail and save it as `thumbnail.jpg`.
+
+---
+
+# 24. Maltego
+
+Maltego is more GUI-based than command-line based.
+
+Use it when your challenge contains many connected entities.
+
+Example:
+
+```text
+Person
+ │
+ ├── Username
+ │     ├── GitHub
+ │     └── Forum account
+ │
+ ├── Email
+ │     └── Domain
+ │
+ └── Domain
+       ├── IP
+       ├── Nameservers
+       └── Subdomains
+```
+
+Think:
+
+> Maltego helps me understand how different pieces of information are connected.
+
+---
+
+# 25. Common Port Cheat Sheet
+
+```text
+20/21    FTP
+22       SSH
+23       Telnet
+25       SMTP
+53       DNS
+80       HTTP
+110      POP3
+123      NTP
+139      NetBIOS
+143      IMAP
+161      SNMP
+389      LDAP
+443      HTTPS
+445      SMB
+1433     Microsoft SQL Server
+3306     MySQL
+3389     RDP
+5432     PostgreSQL
+6379     Redis
+8000     Alternate Web
+8080     Alternate HTTP
+8081     Alternate HTTP
+8443     Alternate HTTPS
+8888     Alternate Web
+27017    MongoDB
+```
+
+Do not assume the service only from the port number.
+
+Example:
+
+```text
+8080
+```
+
+often means HTTP, but verify it with:
+
+```bash
+nmap -sV -p8080 <IP>
+```
+
+---
+
+# 26. Important Nmap Flags to Memorize
+
+| Flag  | Meaning                   | Easy way to remember  |
+| ----- | ------------------------- | --------------------- |
+| `-p`  | Select ports              | Which ports?          |
+| `-p-` | All TCP ports             | Check all ports       |
+| `-sV` | Service/version detection | What is running?      |
+| `-sC` | Default scripts           | Give me extra info    |
+| `-sS` | SYN scan                  | TCP SYN scan          |
+| `-sT` | TCP Connect scan          | Full TCP connection   |
+| `-sU` | UDP scan                  | Check UDP             |
+| `-O`  | OS detection              | What OS?              |
+| `-A`  | Aggressive detection      | Deep fingerprint      |
+| `-Pn` | Skip host discovery       | Assume host is alive  |
+| `-n`  | Disable DNS resolution    | Don't resolve names   |
+| `-v`  | Verbose                   | Show more progress    |
+| `-vv` | More verbose              | Show even more        |
+| `-oN` | Normal output file        | Save readable result  |
+| `-oX` | XML output                | Save XML              |
+| `-oA` | All major output formats  | Save multiple formats |
+
+---
+
+# 27. What Does `-Pn` Mean?
+
+```bash
+nmap -Pn <IP>
+```
+
+Meaning:
+
+```text
+-Pn
+└── Don't perform normal host discovery first
+```
+
+Nmap assumes the target is online.
+
+Useful when you know the CTF machine exists but Nmap says:
+
+```text
+Host seems down
+```
+
+Then try:
+
+```bash
+nmap -Pn <IP>
+```
+
+---
+
+# 28. What Does `-n` Mean?
+
+```bash
+nmap -n <IP>
+```
+
+Meaning:
+
+```text
+-n
+└── Do not perform DNS resolution
+```
+
+This avoids trying to convert IP addresses into hostnames.
+
+Useful for slightly cleaner/faster scans.
+
+---
+
+# 29. What Does `-v` Mean?
+
+```bash
+nmap -v <IP>
+```
+
+Meaning:
+
+```text
+-v
+└── Verbose
+```
+
+More information while scanning.
+
+More verbose:
+
+```bash
+nmap -vv <IP>
+```
+
+Think:
+
+```text
+-v  = talk more
+-vv = talk even more
+```
+
+---
+
+# 30. Saving Nmap Results
+
+Normal text:
+
+```bash
+nmap -sV <IP> -oN scan.txt
+```
+
+Meaning:
+
+```text
+-oN
+└── Output Normal format
+```
+
+Save multiple formats:
+
+```bash
+nmap -sV <IP> -oA target_scan
+```
+
+Meaning:
+
+```text
+-oA
+└── Output All major formats
+```
+
+This creates files such as:
+
+```text
+target_scan.nmap
+target_scan.xml
+target_scan.gnmap
+```
+
+---
+
+# 31. CTF IP Fingerprinting Workflow
+
+Given:
+
+```text
+192.168.56.105
+```
+
+Start:
+
+```bash
+nmap -p- <IP>
+```
+
+Question being answered:
+
+> What TCP ports exist?
+
+Suppose:
+
+```text
+22
+80
+31337
+```
+
+Next:
+
+```bash
+nmap -sC -sV -p22,80,31337 <IP>
+```
+
+Question:
+
+> What is actually running on those ports?
+
+Suppose:
+
+```text
+22/tcp    OpenSSH
+80/tcp    Apache
+31337/tcp FTP
+```
+
+Now investigate the unusual service.
+
+---
+
+# 32. CTF Domain Fingerprinting Workflow
+
+Given:
+
+```text
+example.com
+```
+
+Run:
+
+```bash
+whois example.com
+```
+
+Question:
+
+> What registration/domain information exists?
+
+Then:
+
+```bash
+dig example.com A
+dig example.com MX
+dig example.com NS
+dig example.com TXT
+```
+
+Question:
+
+> What DNS infrastructure exists?
+
+Then:
+
+```bash
+subfinder -d example.com -silent
+```
+
+Question:
+
+> What subdomains are publicly discoverable?
+
+Then:
+
+```bash
+amass enum -d example.com
+```
+
+Question:
+
+> What deeper infrastructure relationships exist?
+
+Then:
+
+```bash
+theHarvester -d example.com -b all
+```
+
+Question:
+
+> What public emails, hosts, or related information exist?
+
+---
+
+# 33. What Should You Fingerprint?
+
+Whenever you find a service, record:
+
+```text
+IP:
+Port:
+Protocol:
+Service:
+Product:
+Version:
+Operating System:
+Hostname:
+Interesting Information:
+Why Interesting:
+Next Step:
+```
+
+Example:
+
+```text
+IP:
+10.10.10.14
+
+Port:
+8080
+
+Protocol:
+TCP
+
+Service:
+HTTP
+
+Product:
+Apache Tomcat
+
+Version:
+9.x
+
+Interesting Information:
+Alternate web application is exposed.
+
+Why Interesting:
+Port 8080 may contain a development or administrative service.
+
+Next Step:
+Inspect the web application.
+```
+
+---
+
+# 34. Fast Mental Model
+
+```text
+Nmap
+→ What ports/services exist?
+
+RustScan
+→ Find ports quickly.
+
+Masscan
+→ Find lots of ports quickly.
+
+Whois
+→ Who registered this domain?
+
+Dig/nslookup
+→ How is DNS configured?
+
+Subfinder
+→ What subdomains exist?
+
+Amass
+→ How is the infrastructure connected?
+
+theHarvester
+→ What public emails/hosts exist?
+
+Sherlock
+→ Where is this username used?
+
+ExifTool
+→ What does the file metadata reveal?
+
+Maltego
+→ How is everything connected?
+```
+
+---
+
+# 35. The Command You Should Understand Most
+
+```bash
+sudo nmap -p- -sC -sV <IP>
+```
+
+Do not memorize it as one giant command.
+
+Break it apart:
+
+```text
+sudo
+│
+└── Run with elevated privileges
+
+nmap
+│
+└── Network scanner
+
+-p-
+│
+└── Scan every TCP port
+
+-sC
+│
+└── Run default scripts
+
+-sV
+│
+└── Detect services and versions
+
+<IP>
+│
+└── CTF target
+```
+
+So in plain English:
+
+> "Run Nmap against the target, check all TCP ports, identify the services and versions, and run the standard information-gathering scripts."
+
+That is the mindset to use for every command in this cheat sheet: **know what question each flag is answering.**
